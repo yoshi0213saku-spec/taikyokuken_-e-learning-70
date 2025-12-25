@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>太極拳 e-learning クイズ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+        body { font-family: 'Noto Sans JP', sans-serif; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .option-btn:disabled { cursor: not-allowed; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+<div id="app" class="flex-grow flex items-center justify-center py-8 px-4">
+    <!-- コンテンツはJavaScriptによって動的に生成されます -->
+</div>
+
+<script>
+/**
+ * 太極拳 e-learning クイズデータ (全70問)
+ */
+const ALL_QUESTIONS = [
+    { q: "「掌(ヂャン)」の正しい形について、本文の説明と合っているものはどれですか?", options: ["五指を真っ直ぐに伸ばし、指同士をぴったりとつける。", "五指を自然に開き、親指と人差し指の間や手のひらの中心に空間を作る。", "親指と人差し指の間を固く閉じ、手のひらを平らにする。", "親指を大きく開き、他の四指は固く握りしめる。"], correct: 1, hint: "指と手のひらの中心に注目してください。", source: "太極拳実技テキスト P.6" },
+    { q: "「拳(チュエン)」を握る際、親指はどこに置くのが正しいと説明されていますか?", options: ["他の四指と一緒に内側に握り込む。", "小指の外側に添える。", "人差指と中指の中節骨の上に置く。", "真っ直ぐ伸ばしておく。"], correct: 2, hint: "親指が他の指をまとめる役割をします。", source: "太極拳実技テキスト P.6" },
+    { q: "「鉤手(コウショウ)」を作る際の正しい手順はどれですか?", options: ["五指の指先を自然にそろえ、その後に手首をゆるめて曲げる。", "手首を先に曲げてから、五指の指先をそろえる。", "五指の指先をそろえ、手首を直角にしっかりと曲げる。", "親指以外の四指をそろえ、手首を曲げてから親指を添える。"], correct: 0, hint: "指先をまとめるのが先か、手首を曲げるのが先かを確認しましょう。", source: "太極拳実技テキスト P.6" },
+    { q: "このテキストによると、24式太極拳の動作要領は、他のどの太極拳にも応用できると述べられていますか?", options: ["32式と88式", "108式と36式", "48式、88式、42式総合太極拳など", "64式と56式"], correct: 2, hint: "テキストの序盤に、具体的な数字が挙げられています。", source: "太極拳実技テキスト P.6" },
+    { q: "「勁力(けいりょく)についてその①」の説明によると、「勁力」と対比される、意識や体と結びついていない力は何と呼ばれていますか?", options: ["剛力 (ごうりき)", "脱力(だつりょく)", "瞬発力(しゅんぱつりょく)", "拙力(せつりょく)"], correct: 3, hint: "文章の冒頭で、「勁力」は無駄な力みとは異なると説明されています。", source: "太極拳実技テキスト P.7" },
+    { q: "「貫拳(グゥアンチュエン)」の説明として、最も適切なものはどれですか?", options: ["体を捻り、拳を外側から内側に向けて打ち出す。", "体の正面からまっすぐ拳を打ち出す。", "下から上に向かって、拳を打ち上げる。", "相手の腕を運び去るようにして、拳を打ち出す。"], correct: 0, hint: "拳をどのように打ち出すかに特徴があります。", source: "太極拳実技テキスト P.8" },
+    { q: "「基本四手法」の最初の技である「棚 (ポン)」の力の性質について、正しい説明はどれですか?", options: ["相手の力を腕でがっちりと受け止める、硬い力。", "相手の力を後方に引き込む、柔らかな力。", "上から下へと、相手を抑え込む重い力。", "外側に向けて張り出すような、弾力性のある力。"], correct: 3, hint: "単に突っ張るのとは違う、スプリングのような力です。", source: "太極拳実技テキスト P.9" },
+    { q: "「勁力(けいりょく)についてその③」によると、勁力が生まれてから指先に伝わるまでの正しい順番はどれですか?", options: ["腰→足→指先", "足→腰→指先", "肩→腰→指先", "足→肩→指先"], correct: 1, hint: "力の根源はどこにあるか考えてみましょう。", source: "太極拳実技テキスト P.10" },
+    { q: "本文で紹介されている「基本四手法」の正しい組み合わせはどれですか?", options: ["採(ツァイ)、 (リエ)、肘(ジョウ)、靠(カオ)", "推掌(トゥイチャン)、按掌(アンチャン)、雲掌(ユンチャン)、穿掌(チュアンヂャン)", "棚(ポン)、捋(リュイ)、擠(ジー)、按(アン)", "棚(ポン)、 (リュイ)、貫拳(グゥアンチュエン)、衝拳(チョンチュエン)"], correct: 2, hint: "資料のP.9で紹介されている4つの基本技法です。", source: "太極拳実技テキスト P.9" },
+    { q: "「弓歩(ゴンプー)」の姿勢について、後ろ足の足先の向きはどの角度が正しいと説明されていますか?", options: ["真横(90度)に向ける", "まっすぐ前方に向ける", "斜め後方に向ける", "斜め前方45度~60度に向ける"], correct: 3, hint: "進行方向に対して、後ろ足が少し外側を向く形になります。", source: "太極拳実技テキスト P.11" },
+    { q: "「傷害防止のための注意事項」として、「虚歩(シュイブー)」で特に注意すべき点は何だと述べられていますか?", options: ["後ろ足の膝が足先の方向より内側に入ってしまうこと", "前足の膝を完全に伸ばしきること", "上体を後ろに反らしすぎること", "両足の幅を広くしすぎること"], correct: 0, hint: "後ろ足の膝の向きに関する注意点です。", source: "太極拳実技テキスト P.12" },
+    { q: "片方の膝を深くしゃがみこみ、もう一方の足を真横にまっすぐ伸ばす歩型(ほけい)の名前は何ですか?", options: ["弓歩(ゴンプー)", "虚歩(シュイブー)", "仆歩(ブーブー)", "独立歩(ドゥリーブー)"], correct: 2, hint: "体を低く落とす姿勢が特徴的です。", source: "太極拳実技テキスト P.12" },
+    { q: "「並歩(ピンプー)」と「開立歩(カイリーブー)」の最も大きな違いは何ですか?", options: ["膝を曲げる角度", "つま先の向き", "両足の間の幅", "体重のかけ方"], correct: 2, hint: "どちらも両足を平行にそろえる点は同じです。", source: "太極拳実技テキスト P.11" },
+    { q: "「蹬脚(ドンジャオ)」という足技について、正しい説明はどれですか?", options: ["つま先を使い、素早く前方に突き出す。", "かかとを使い、ゆっくりと前方に押し出すように蹴る。", "足の甲を使い、相手の脛を打ち払う。", "膝を高く持ち上げ、そのまま真下に踏み下ろす。"], correct: 1, hint: "蹴るというよりは、何かを「押す」ようなイメージの技です。", source: "太極拳実技テキスト P.13" },
+    { q: "「起勢(チーシー)」の準備動作で、左足を横に開く際の「注意事項」として正しいものはどれですか?", options: ["両足が平行になるように開き、逆八字形にならないようにする", "できるだけ大股で開く", "かかとからゆっくりと着地する", "つま先から静かに着地する"], correct: 0, hint: "足を開いた後の、両足のつま先の向きに注目してください。", source: "太極拳実技テキスト P.22" },
+    { q: "「起勢(チーシー)」で両腕を前に上げる動作について、腕を上げる高さはどこまでと説明されていますか?", options: ["目の高さ", "頭の高さ", "肩の高さ", "胸の高さ"], correct: 2, hint: "腕を上げすぎないように、という点がポイントです。", source: "太極拳実技テキスト P.23" },
+    { q: "「起勢(チーシー)」で膝を曲げて沈む動作を行う際の「注意事項」として、特に戒められていることは何ですか?", options: ["上体が前や後ろに傾かないように注意する", "視線を落とさないようにする", "両腕を完全に下ろしきらないようにする", "膝を90度まで深く曲げる"], correct: 0, hint: "体の中心線がまっすぐ保たれているかどうかが重要です。", source: "太極拳実技テキスト P.23" },
+    { q: "「左右野馬分鬃(ズオヨウイェマーフェンゾン)」の準備動作で行う、両手でボールを抱えるような形の名前は何ですか?", options: ["雲手(ユンショウ)", "弓歩(ゴンプー)", "摟膝(ローシー)", "抱掌(パオチャン)"], correct: 3, hint: "動作順序の文章の中に、この形を表す言葉があります。", source: "太極拳実技テキスト P.24" },
+    { q: "「左右野馬分鬃(ズオヨウイェマーフェンゾン)」で前の足を踏み出す際の「注意事項」として、安定性を保つために重要なことは何ですか?", options: ["後ろ足の真ん前の一直線上に踏み出す", "後ろ足のすぐ近くに踏み出す", "後ろ足と同じ直線に乗らないように、少し横にずらして踏み出す", "かかとを強く踏みしめて着地する"], correct: 2, hint: "前足と後ろ足の位置関係についての注意です。", source: "太極拳実技テキスト P.24" },
+    { q: "「白鶴亮翅(バイフーリャンチ)」が完成した時の、足の形(歩型(ほけい))はなんと呼ばれていますか?", options: ["弓歩(ゴンプー)", "独立歩(ドゥリーブー)", "虚歩(シュイブー)", "並歩(ピンプー)"], correct: 2, hint: "後ろ足に体重の大部分を乗せ、前の足を軽く置く形です。", source: "太極拳実技テキスト P.30" },
+    { q: "「白鶴亮翅(バイフーリャンチ)」の姿勢で、上にあげた右腕についての「注意事項」として正しいものはどれですか?", options: ["肘をまっすぐに伸ばしきらないこと", "指先を頭よりも高く上げること", "拳を固く握ること", "腕を体にぴったりとつけること"], correct: 0, hint: "肘の状態に注目してください。", source: "太極拳実技テキスト P.30" },
+    { q: "「左右摟膝拗歩(ズオヨウローシーアオブー)」という名前の通り、この動作で行う2つの主な手の動きの組み合わせはどれですか?", options: ["両手で前方に押し出す", "片手で膝を払い、もう一方の手で前方に押し出す", "両手でボールを抱える", "片手で相手を引き込み、もう一方の手で突く"], correct: 1, hint: "「摟膝」は膝を払い、「拗歩」は体をねじって手を押し出すことを意味します。", source: "太極拳実技テキスト P.32" },
+    { q: "「左右摟膝拗歩(ズオヨウローシーアオブー)」のよくある間違いとして、資料P.35で挙げられている点に当てはまらないものはどれですか?", options: ["足の動きと手の動きが一致していない", "腕の力だけで押そうとしてしまう", "膝を曲げすぎている", "肩に力が入っている"], correct: 2, hint: "P.35の囲み記事には、4つのよくある間違いがリストアップされています。", source: "太極拳実技テキスト P.35" },
+    { q: "「左右摟膝拗歩 (ズオヨウローシーアオブー)」で相手を押し出す力(推す力)は、主に体のどの部分から生み出すべきだと説明されていますか?", options: ["腕と肩の筋肉", "腰の回転と足からの力", "指先に込める集中力", "上体を前に倒す体重移動"], correct: 1, hint: "P.35の最後の部分に力の源泉についての記述があります。", source: "太極拳実技テキスト P.35" },
+    { q: "「左右摟膝拗歩(ズオヨウローシーアオブー)」の動作で歩法を安定させ、両手の手法を協調させるために特に重要なことは何だと述べられていますか?", options: ["上体をできるだけ速く動かすこと", "腰を十分に回すこと", "両手を常に低い位置に保つこと", "歩幅をできるだけ大きくすること"], correct: 1, hint: "体の中心部分の動きが、手足の動きをまとめています。", source: "太極拳実技テキスト P.35" },
+    { q: "「左右摟膝拗歩(ズオヨウローシーアオブー)」の「推掌(トゥイチャン)」 でよく見られる誤りとして、肘の使い方で正しくないものはどれですか?", options: ["肘をゆるめずに、まっすぐ伸ばしてしまう", "肘を体に近づけすぎてしまう", "肘を横に張り出すようにして押してしまう", "肘をまったく動かさないように固定してしまう"], correct: 2, hint: "肘が体の外側に開いてしまうのは、力が逃げる原因になります。", source: "太極拳実技テキスト P.35" },
+    { q: "正しい「推掌(トゥイチャン)」を行う際、勁力(けいりょく)を伝える腕の各部分の順番として正しいものはどれですか?", options: ["手首→肘→肩", "肘→肩→手首", "肩→肘→手首", "手首→肩→肘"], correct: 2, hint: "力は体の根元から末端へと伝わっていきます。", source: "太極拳実技テキスト P.35" },
+    { q: "「左右摟膝拗歩(ズオヨウローシーアオブー)」のよくある誤りの一つとして、歩法(足の運び)と上体の動きが一致しなくなる原因は何だと述べられていますか?", options: ["歩幅が広すぎること", "ゆっくり安定して歩けないため、足の動きが先に終わってしまうこと", "膝を曲げなさすぎること", "上体の回転が速すぎること"], correct: 1, hint: "足の動きが終わるタイミングに注目してください。", source: "太極拳実技テキスト P.35" },
+    { q: "正しい「推掌(トゥイチャン)」の動作について、その動きが持つべき性質(質)はどのように表現されていますか?", options: ["硬く、素早い動き", "完全に脱力した、力のない動き", "小さく、まとまった動き", "柔らかく伸びやかで、弾力性のある動き"], correct: 3, hint: "硬い力や、だらりとした力とは対極にある性質です。", source: "太極拳実技テキスト P.35" },
+    { q: "「手揮琵琶(ショウホイビーパ)」の完成した姿勢について、正しい説明はどれですか?", options: ["弓歩(ゴンプー)で立ち、両手は体の横に構える。", "虚歩(シュイブー)で立ち、左手は右肘のそばから前方に押し出す。", "独立歩(ドゥリーブー)で立ち、両手を高く上げる。", "仆歩(ブーブー)でしゃがみ、片手は地面につける。"], correct: 1, hint: "琵琶という楽器を構えるような手の形と、体重のかかっていない前の足が特徴です。", source: "太極拳実技テキスト P.36" },
+    { q: "「手揮琵琶(ショウホイビーパ)」の完成ポーズは、全身をまとめる「合」の意識が重要とされています。この「合」に含まれない体の部分はどれですか?", options: ["手", "肘", "膝", "肩"], correct: 3, hint: "P.37の「要領」に、「手合、肘合、膝合」という言葉が出てきます。", source: "太極拳実技テキスト P.37" },
+    { q: "後ろに下がりながら相手を制する技「左右倒巻肱(ズオヨウダオジェンゴン)」での、両手の連携した動きとして正しいものはどれですか?", options: ["片手は耳の横を通って後ろに引き、もう片方の手は前に押し出す。", "両手とも拳を握り、交互に突きを放つ。", "両手で円を描くように回し続ける。", "片手は上段を守り、もう片方の手は下段を払う。"], correct: 0, hint: "片方の手は相手を払いながら引き込み、もう片方の手は押し出します。", source: "太極拳実技テキスト P.38" },
+    { q: "「左右倒巻肱(ズオヨウダオジェンゴン)」は後ろに下がる「退歩(トゥイブー)」の動作です。スムーズに下がるための最も重要なポイントとして、P.41で強調されていることは何ですか?", options: ["後ろの足をできるだけ速く引き抜くこと。", "後ろを振り返って、下がる場所を確認すること。", "前の足に完全に体重を移してから、後ろの足を動かすこと。", "常に両足に均等に体重をかけておくこと。"], correct: 2, hint: "後ろの足を動かす前に、まず何をすべきかがポイントです。", source: "太極拳実技テキスト P.41" },
+    { q: "太極拳の動作は「開」と「合」で成り立っています。「左右倒巻肱(ズオヨウダオジェンゴン)」において、「開」にあたる動きはどれですか?", options: ["手を前に押し出す動き(推掌)", "後ろに下がる歩法(退歩)", "後ろに引く方の手の動き", "腰を回転させる動き"], correct: 0, hint: "「開」は体を広げ、力を外に出す動きです。", source: "太極拳実技テキスト P.41" },
+    { q: "「左攬雀尾(ズオランチュウウェイ)」は、太極拳の核心となる4つの基本的な技法で構成されています。その正しい組み合わせはどれですか?", options: ["棚(ポン)、捋(リュイ)、擠(ジー)、按(アン)", "採(ツァイ)、 (リエ)、肘(ジョウ)、靠(カオ)", "雲手(ユンショウ)、蹬脚(ドンジャオ)、貫拳(グゥアンチュエン)、搬拳(バンチュエン)", "推掌(トゥイチャン)、按掌(アンチャン)、分掌(フェンチャン)、穿掌(チュアンチャン)"], correct: 0, hint: "P.44の「動作要領」に4つの漢字が列挙されています。", source: "太極拳実技テキスト P.44" },
+    { q: "「左攬雀尾(ズオランチュウウェイ)」の2番目の動きである「捋(リュイ)」の主な目的として、最も適切な説明はどれですか?", options: ["相手をまっすぐ前方に押し出す", "相手の攻撃を上に持ち上げる", "相手の力を受け止め、その力を横に引き込んで流す", "相手の腕を掴んで下に引き落とす"], correct: 2, hint: "相手の力を正面から受け止めるのではなく、受け流す動きです。", source: "太極拳実技テキスト P.45" },
+    { q: "「左攬雀尾(ズオランチュウウェイ)」の3番目の動きである「擠(ジー)」について、その力の源は主にどこから来ると説明されていますか?", options: ["両腕を前に突き出す力", "上体を前に倒す勢い", "後ろ足で地面を押し、腰から伝わる力", "肩と背中の筋肉を緊張させる力"], correct: 2, hint: "腕の力だけで押すのではありません。全身を使います。", source: "太極拳実技テキスト P.47" },
+    { q: "「左攬雀尾(ズオランチュウウェイ)」の最後の動きである「按(アン)」の「注意事項」として、正しいものはどれですか?", options: ["両手は足のつま先の線を超えないようにする", "指先は常に上を向けておく", "上体はできるだけ前に傾ける", "膝を完全に伸ばしきる"], correct: 0, hint: "両手を押し出す際の、体の中心と手の位置関係がポイントです。", source: "太極拳実技テキスト P.48" },
+    { q: "P.49の解説によると、「攬雀尾(ランチュウウェイ)」の4つの動作を連続して行う上で最も大切なことは何だと述べられていますか?", options: ["一つ一つの動作をはっきりと区切って行うこと", "できるだけ速く、力強く行うこと", "動作を中断させず、滑らかに、途切れることなく行うこと", "音楽に合わせてリズミカルに行うこと"], correct: 2, hint: "4つの動きが、まるで一つの長い動きのように見えることが理想です。", source: "太極拳実技テキスト P.49" },
+    { q: "「攬雀尾(ランチュウウェイ)」の最初の技「棚(ポン)」の動作について、「注意事項」として正しいものはどれですか?", options: ["肘をまっすぐに伸ばし、腕を張り出す", "前腕を胸にぴったりとつける", "右前腕を胸から離し、胸との間に空間(半円形)を保つ", "肩を上げて力強く構える"], correct: 2, hint: "前腕と胸の位置関係が重要です。", source: "太極拳実技テキスト P.44" },
+    { q: "「攬雀尾(ランチュウウェイ)」の二番目の技「捋(リュイ)」の動作中、よくある間違いとして挙げられているのはどれですか?", options: ["後ろに下がりすぎてしまう", "両腕を横に開きすぎて、力が分散してしまう", "相手を力まかせに引き込もうとする", "上体をまっすぐに保ったまま動く"], correct: 1, hint: "相手の力をどこに流すかがポイントです。", source: "太極拳実技テキスト P.45" },
+    { q: "「攬雀尾(ランチュウウェイ)」の三番目の技「擠(ジー)」で前方に押し出す際、最も意識すべきことは何ですか?", options: ["両腕の力で強く押す", "後ろ足で地面を押し、その力を腕まで伝える", "上体を前に倒す勢いを利用する", "息を止めて全身に力を込める"], correct: 1, hint: "どの部分が力の起点となるかを思い出してください。", source: "太極拳実技テキスト P.47" },
+    { q: "「攬雀尾(ランチュウウェイ)」の最後の技「按(アン)」で、両手を押し終えた時の形として正しいものはどれですか?", options: ["両肘を完全に伸ばしきる", "両手首と両肘を同じ高さにする", "両手首が両肘よりも著しく低い位置にある", "両肩を引き上げ、力を込める"], correct: 1, hint: "押し切った後の腕の状態がポイントです。", source: "太極拳実技テキスト P.48" },
+    { q: "「攬雀尾(ランチュウウェイ)」の一連の動作を行う上で、太極拳の「勁」を途切れさせないために最も重要な原則は何ですか?", options: ["各動作を最大速度で行こと", "動作と動作の間で一度静止し、形を確認すること", "前の技の勢いが尽ける前に次の技を始めること", "常に低い姿勢を保ち続けること"], correct: 2, hint: "一つの動きの終わりは、次の動きの始まりです。", source: "太極拳実技テキスト P.49" },
+    { q: "「身型(しんけい)」の基本的な要求である「立身中正(りっしんちゅうせい)」について、資料では単に体をまっすぐに保つだけでなく、何を理解すべきだと説明されていますか?", options: ["常に体を緊張させ、硬い状態を保つこと", "「中正安舒(ちゅうせいあんじょ)」を理解し、体の中心軸を揺らさず安定させること", "できるだけ低い姿勢を保ち続けること", "動作中は常に前方を真っ直ぐ見続けること"], correct: 1, hint: "体の中心軸を安定させることが重要です。", source: "太極拳実技テキスト P.14" },
+    { q: "頭と首に関する要求を表す常用語「虚領頂勁(きょれいちょうけい)」の正しい状態はどれですか?", options: ["顎を突き出し、首の後ろを縮める", "首を緊張させず自然にまっすぐ伸ばし、下あごをわずかに引く", "頭を左右のどちらかに少し傾ける", "首に力を入れて、頭を強く上に押し上げる"], correct: 1, hint: "首の後ろ(うなじ)が伸びるような意識です。", source: "太極拳実技テキスト P.14" },
+    { q: "肩と肘に関する要求「沈肩墜肘(ちんけんついちゅう)」について、間違っている説明はどれですか?", options: ["肩関節をゆるめて、鎖骨は持ちあげない", "肘を自然にゆるめて沈め、肘頭が下を向くようにする", "肘を体の後ろに引き、肩を上げる", "腋の下をすぼめて肩をそびやかしたりしない"], correct: 2, hint: "肩や肘が上がってしまうと、上半身に力が入ってしまいます。", source: "太極拳実技テキスト P.14" },
+    { q: "太極拳の動作に合わせた呼吸法「拳勢呼吸(けんせいこきゅう)」の一般的な原則として、正しくないものはどれですか?", options: ["各動作の始めでは吸い、終わりでは吐く", "体が前に進む時(進)には吸い、後ろにさがる時(退)には吐く", "手が上に向かう時(起)には吸い、下に向かう時(落)には吐く", "動作の転換するところ(虚の動作)では吸う"], correct: 1, hint: "動作が大きくなるか、小さくなるか、という観点で呼吸を考えてみましょう。", source: "太極拳実技テキスト P.16" },
+    { q: "胸と背中に関する要求「含胸抜背(がんきょうばっぱい)」について、正しい説明はどれですか?", options: ["胸を大きく張り、背中を反らせる", "胸をゆったりさせ、背中は脊柱をまっすぐ伸ばし、肩甲部を広げる", "胸を縮めて、背中を丸めて猫背にする", "胸と背中に力を入れて、固く保つ"], correct: 1, hint: "胸をリラックスさせ、背中を自然に伸ばす意識です。", source: "太極拳実技テキスト P.14" },
+    { q: "動作と呼吸を合わせる「拳勢呼吸(けんせいこきゅう)」の原則には、例外もあります。「攬雀尾(ランチュウウェイ)」の「捋(リュイ)」の動作では、後ろに下がりながらも、なぜ息を「吐く」のでしょうか?", options: ["後ろに下がる動きは常に「実」の動作だから", "両手で下に引き込む動きが「実」の動作だから", "「捋」は例外的に常に息を吐くと決まっているから", "呼吸を止めて行う動作だから"], correct: 1, hint: "「拳勢呼吸」では、動作が「虚」か「実」かという原則が優先されます。", source: "太極拳実技テキスト P.16" },
+    { q: "「勁力(けいりょく)についてその③」によると、実際に手法を行う際、力点のある方の腕だけに集中するのではなく、何と組み合わせる必要があると述べられていますか?", options: ["呼吸と気合", "もう一方の手の働きと、体幹部の動き", "視線と足先の向き", "音楽のリズム"], correct: 1, hint: "片手だけの力では、本当の勁力は生まれません。", source: "太極拳実技テキスト P.10" },
+    { q: "「勁力(けいりょく)についてその④」によると、弓歩(ゴンプー)が完成した定式時に、後ろ足が「虚」の状態になっているのは、正しいですか、間違いですか?", options: ["正しい。前の足で全体重を支える。", "間違い。後ろ足が蹴り、前足が踏みしめている状態を保つ必要がある。", "どちらとも言えない。流派による。", "正しい。後ろ足は補助的に添えるだけである。"], correct: 1, hint: "弓歩は前後の両足が重要な役割を果たしています。", source: "太極拳実技テキスト P.11" },
+    { q: "「歩型(ほけい)・歩法(ほほう)の共通の要求点」として、重心の移動は、何を安定させて行うべきだと述べられていますか?", options: ["両腕のバランス", "体の軸(背骨と腰)", "視線の先", "呼吸の深さ"], correct: 1, hint: "体が左右に揺れないようにするためには、中心を意識することが大切です。", source: "太極拳実技テキスト P.14" },
+    { q: "「歩行」動作において弓歩(ゴンプー)の完成と分鬃(フェンゾン)の完成が一致しない原因として、どのような重心移動が挙げられていますか?", options: ["後ろ脚をゆっくりと蹴り伸ばしている。", "前脚の膝を曲げて引っぱるようにして重心を移動させている。", "腰と股関節をゆるめて行っている。", "重心を低くコントロールしている。"], correct: 1, hint: "弓歩の要領は、まず重心を支えている後ろ脚が動くことから始まります。", source: "太極拳実技テキスト P.28" },
+    { q: "「虚歩(シュイブー)」の歩型(ほけい)で、重心を支える「実」の足の体重は、足裏のどこにかけるのが正しいとされていますか?", options: ["前側、内側", "つま先のみ", "後ろ側、外側", "足裏の中央"], correct: 2, hint: "安定性を保ち、かつ次の動きに備えるための体重のかけ方です。", source: "太極拳実技テキスト P.29" },
+    { q: "「摟膝拗步(ズオヨウローシーアオブー)」の「推掌(トゥイヂャン)」 でよく見られる誤りの一つに、「座腕(ざわん)が不十分」という点があります。その逆の間違いは何だと述べられていますか?", options: ["座腕が深すぎて腕全体が緊張する。", "座腕をまったく行わない。", "座腕の時に手首を立てすぎる。", "座腕の時に指を曲げすぎる。"], correct: 0, hint: "何事も「やりすぎ」は良くありません。", source: "太極拳実技テキスト P.35" },
+    { q: "「手揮琵琶(ショウホイビーパ)」は前後の動作に比べて、どのような特徴を持つ短い動作だと述べられていますか?", options: ["動きの幅度が大きい", "動きの速度が速い", "動きの難度が高い", "動きの幅度が小さい"], correct: 3, hint: "この動作を行う際は、前後の動きとのリズムが途切れないように注意が必要です。", source: "太極拳実技テキスト P.37" },
+    { q: "「倒巻肱(ズオヨウダオジェンゴン)」の動作は「開=虚、合=実」の動作であると述べられています。この時の「開」と「合」は、どのようなリズムで行うべきですか?", options: ["「開」は沈着に、「合」は軽快に行う", "「開」も「合」も、同じ速さでゆっくりを行う", "「開」は軽快に、「合」は沈着に行う", "「開」も「合」も、できるだけ速く行う"], correct: 2, hint: "動作の性質によって、リズムにも変化が生まれます。", source: "太極拳実技テキスト P.41" },
+    { q: "「左攬雀尾(ズオランチュウウェイ)」の動作が完成した時の歩型(ほけい)は何で、その横幅はどのくらいだと述べられていますか?", options: ["「拗弓歩」、横幅は約20~30cm", "「順弓歩」、横幅は約10~15cm", "「虚歩」、横幅は約5~10cm", "「開立歩」、肩幅と同じ"], correct: 1, hint: "技の性質によって、同じ弓歩でも横幅が変わります。", source: "太極拳実技テキスト P.44" },
+    { q: "P.49の解説によると、動作の「実」と「虚」は、どのように行うのが正しいですか?", options: ["「実」は軽快にのびやかに、「虚」はゆっくりと沈着に行う", "「実」は意識を集中してゆっくりと沈着に、「虚」は軽快にのびやかに行う", "「実」も「虚」も、常にゆっくりと沈着に行う", "「実」も「虚」も、常に軽快にのびやかに行う"], correct: 1, hint: "動作の性質に応じて、意識の使い方や速度も変化します。", source: "太極拳実技テキスト P.49" },
+    { q: "「歩型(ほけい)・歩法(ほほう)の共通の要求点」として、進退・転換いずれの時も、何を明確にして行うべきだとされていますか?", options: ["虚実", "速度", "強弱", "呼吸"], correct: 0, hint: "重心がどちらの足にあるかをはっきりさせることが、安定の秘訣です。", source: "太極拳実技テキスト P.14" },
+    { q: "「歩型(ほけい)・歩法(ほほう)の共通の要求点」として、両足間の幅は何に合わせて適切に保つべきだとされていますか?", options: ["動作の速さ", "その日の体調", "体格と姿勢の高さ", "流派の教え"], correct: 2, hint: "最も安定し、かつ動きやすい幅は人それぞれです。", source: "太極拳実技テキスト P.14" },
+    { q: "弓歩(ゴンプー)の要領は多くの技で同様に注意が必要ですが、次に挙げる技のうち、その要領が当てはまらないものはどれですか?", options: ["摟膝拗步(ローシーアオブー)", "攬雀尾(ランチュウウェイ)", "穿梭(チュアンスオ)", "下勢独立(シャーシードゥリー)"], correct: 3, hint: "弓歩を使わない技が一つだけあります。", source: "太極拳実技テキスト P.28" },
+    { q: "虚歩(シュイブー)で「虚」の方の足(補助する足)は、どのような状態にすべきだと述べられていますか?", options: ["軽く着地させて敏捷性をもたせる", "しっかりと踏みしめて体を安定させる", "膝を完全に伸ばして力を抜く", "できるだけ高く持ち上げる"], correct: 0, hint: "「虚」の足は、いつでも動ける準備をしておくことが大切です。", source: "太極拳実技テキスト P.29" },
+    { q: "P.49の解説によると、基礎技術が優れているほど、「虚実の表現」はどのようになると述べられていますか?", options: ["より複雑になる", "より画一的になる", "より速くなる", "自在に行えるようになる"], correct: 3, hint: "土台がしっかりすれば、その上の表現は豊かになります。", source: "太極拳実技テキスト P.49" },
+    { q: "弓歩(ゴンプー)の動作では、勁力(けいりょく)はどのような順で伝えられると述べられていますか?", options: ["腕→肩→背→腰→脚部", "脚部→腰→背→肩→腕→掌・拳", "腰 脚部→腕→肩→掌・拳", "肩→腕→腰→脚部→掌・拳"], correct: 1, hint: "力は地面から生み出され、体の末端へと伝わります。", source: "太極拳実技テキスト P.11" },
+    { q: "「勁力(けいりょく)についてその③」によると、右手で「推掌(トゥイチャン)」を行う時、左手はどのような働きをして勁力を助けますか?", options: ["右手と同じ方向に押し出す", "拳を握って腰に置く", "下に押さえる", "何もせず、自然に垂らしておく"], correct: 2, hint: "両手の力のバランスが重要です。", source: "太極拳実技テキスト P.10" },
+    { q: "「手揮琵琶(ショウホイビーパ)」の動作中の呼吸について、図38の「開」の動作では、どのような吸気を行うと述べられていますか?", options: ["短く、浅い吸気", "はっきりとした吸気", "息を止める", "短い 「補助呼吸」"], correct: 1, hint: "動作が広がる時は、呼吸も深くなります。", source: "太極拳実技テキスト P.37" },
+    { q: "「倒巻肱(ズオヨウダオジェンゴン)」の「退歩(トゥイブー)」の途中で、やってはいけないことは何ですか?", options: ["上体が中正を保ったまま後退する", "重心の虚実を明確にする", "立ちあがってしまう", "腰を軸として上体を回す"], correct: 2, hint: "重心の高さを一定に保つことが大切です。", source: "太極拳実技テキスト P.41" },
+    { q: "「左攬雀尾(ズオランチュウウェイ)」の動作は、上肢と下肢の協調を失いやすいとされています。それを防ぐために、何にあわせて手法を行うべきだと述べられていますか?", options: ["呼吸のタイミング", "腕の力", "腰と上体の回転や重心移動", "視線の方向"], correct: 2, hint: "体の中心が全体の動きをリードします。", source: "太極拳実技テキスト P.44" }
+];
+
+// --- 状態管理用変数 ---
+let shuffledQuestions = [];
+let currentSetIdx = 0;
+let qIdxInSet = 0;
+let setScore = 0;
+let totalScore = 0;
+let currentQuestion = null;
+let isAnswered = false;
+
+const app = document.getElementById('app');
+
+/**
+ * 音声フィードバック
+ */
+function playSnd(type) {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (type === 'correct') {
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.1);
+        } else {
+            osc.frequency.setValueAtTime(220, ctx.currentTime);
+            osc.frequency.linearRampToValueAtTime(110, ctx.currentTime + 0.2);
+        }
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+    } catch (e) {}
+}
+
+/**
+ * シャッフル
+ */
+function shuffle(arr) {
+    return arr.sort(() => Math.random() - 0.5);
+}
+
+/**
+ * トップ画面
+ */
+function renderWelcome() {
+    app.innerHTML = `
+        <div class="max-w-2xl w-full bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100 fade-in">
+            <img src="https://i.imgur.com/SMtVAYL.png" class="w-full h-64 object-cover" onerror="this.src='https://via.placeholder.com/800x400?text=Tai+Chi+Quiz'">
+            <div class="p-10 text-center">
+                <h1 class="text-3xl font-bold mb-4 text-emerald-800">太極拳 e-learning クイズ</h1>
+                <p class="text-slate-600 mb-8 font-medium">太極拳の知識を得て楽しく学ぼう！<br>全70問を1セット5問ずつ進めていきます。</p>
+                <button onclick="initGame()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 px-12 rounded-full transition-all shadow-lg transform hover:-translate-y-1">
+                    クイズを開始する
+                </button>
+                <div class="mt-12 text-right text-slate-400 text-sm italic">監修 中島義健</div>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * ゲーム初期化
+ */
+function initGame() {
+    shuffledQuestions = shuffle([...ALL_QUESTIONS]);
+    currentSetIdx = 0;
+    totalScore = 0;
+    startSet();
+}
+
+/**
+ * セット開始
+ */
+function startSet() {
+    qIdxInSet = 0;
+    setScore = 0;
+    loadQ();
+}
+
+/**
+ * 問題読み込み
+ */
+function loadQ() {
+    isAnswered = false;
+    const baseQ = shuffledQuestions[currentSetIdx * 5 + qIdxInSet];
+    const opts = shuffle([...baseQ.options]);
+    currentQuestion = { ...baseQ, displayOpts: opts, correctIdx: opts.indexOf(baseQ.options[baseQ.correct]) };
+    renderQ();
+}
+
+/**
+ * クイズ画面
+ */
+function renderQ() {
+    const totalProgress = ((currentSetIdx * 5 + qIdxInSet + 1) / 70) * 100;
+    app.innerHTML = `
+        <div class="max-w-3xl w-full bg-white rounded-3xl shadow-lg p-8 md:p-10 border border-slate-100 fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-emerald-700 font-bold">セット ${currentSetIdx + 1} / 14</span>
+                <span class="text-slate-400 text-sm font-medium">問題 ${qIdxInSet + 1} / 5</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full mb-8"><div class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: ${totalProgress}%"></div></div>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mb-2 leading-tight">${currentQuestion.q}</h2>
+            <p class="text-[10px] text-slate-400 mb-8 italic">出典根拠: ${currentQuestion.source}</p>
+            <div class="grid gap-4 mb-8" id="opts">
+                ${currentQuestion.displayOpts.map((opt, i) => `
+                    <button onclick="handleAns(${i})" class="option-btn p-4 rounded-2xl border-2 border-slate-100 text-left hover:border-emerald-500 hover:bg-emerald-50 transition-all flex justify-between items-center group">
+                        <span>${opt}</span>
+                    </button>
+                `).join('')}
+            </div>
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <button onclick="alert('💡 ヒント: ' + currentQuestion.hint)" class="text-amber-600 font-bold text-sm flex items-center gap-1 hover:text-amber-700">
+                    <i class="fas fa-lightbulb"></i> ヒントを表示
+                </button>
+                <div id="action"></div>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * 回答
+ */
+function handleAns(idx) {
+    if (isAnswered) return;
+    isAnswered = true;
+    const correct = idx === currentQuestion.correctIdx;
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === currentQuestion.correctIdx) {
+            b.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-800', 'font-bold');
+            b.innerHTML += '<i class="fas fa-check-circle text-emerald-500 ml-2"></i>';
+        } else if (i === idx) {
+            b.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-800');
+            b.innerHTML += '<i class="fas fa-times-circle text-rose-500 ml-2"></i>';
+        } else { b.classList.add('opacity-40'); }
+    });
+
+    playSnd(correct ? 'correct' : 'wrong');
+    if (correct) { setScore++; totalScore++; }
+
+    const action = document.getElementById('action');
+    const nextBtn = document.createElement('button');
+    nextBtn.className = "w-full md:w-auto bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-12 rounded-full shadow-lg fade-in flex items-center justify-center gap-2";
+    nextBtn.innerHTML = `<span>${qIdxInSet < 4 ? '次の問題へ' : 'セット結果を表示'}</span> <i class="fas fa-chevron-right"></i>`;
+    nextBtn.onclick = () => {
+        if (qIdxInSet < 4) { qIdxInSet++; loadQ(); }
+        else { renderSetResult(); }
+    };
+    action.appendChild(nextBtn);
+}
+
+/**
+ * セット結果
+ */
+function renderSetResult() {
+    const comments = ["どんまい！次は頑張りましょう。", "良い調子ですね！", "素晴らしい！理解が深まっています。", "完璧です！このまま進みましょう。"];
+    const cIdx = setScore === 5 ? 3 : setScore >= 3 ? 2 : setScore >= 1 ? 1 : 0;
+    app.innerHTML = `
+        <div class="max-w-xl w-full bg-white rounded-3xl shadow-xl p-10 text-center border border-slate-100 fade-in">
+            <h2 class="text-2xl font-bold mb-2 text-slate-800">セット ${currentSetIdx + 1} 修了</h2>
+            <div class="text-5xl font-black text-emerald-600 mb-6">${setScore} / 5 正解</div>
+            <p class="text-slate-600 mb-10 leading-relaxed font-medium italic">"${comments[cIdx]}"</p>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="renderWelcome()" class="border-2 border-slate-200 py-4 rounded-2xl font-bold text-slate-500">終了</button>
+                <button onclick="progress()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-2xl shadow-lg">次に挑戦！</button>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * 進行
+ */
+function progress() {
+    currentSetIdx++;
+    if (currentSetIdx >= 14) { renderFinal(); }
+    else if (currentSetIdx > 0 && currentSetIdx % 4 === 0) { renderBreak(); }
+    else { startSet(); }
+}
+
+/**
+ * 休憩
+ */
+function renderBreak() {
+    app.innerHTML = `
+        <div class="max-w-xl w-full bg-white rounded-3xl shadow-xl p-12 text-center fade-in">
+            <div class="mb-6 text-blue-500 text-6xl"><i class="fas fa-coffee"></i></div>
+            <h2 class="text-3xl font-bold mb-4">休憩タイム</h2>
+            <p class="text-slate-600 mb-10 leading-relaxed">4セットお疲れ様でした！一度リフレッシュしましょう。</p>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="renderWelcome()" class="border-2 border-slate-200 py-4 rounded-2xl font-bold text-slate-500 text-center">終了</button>
+                <button onclick="startSet()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg">挑戦を続ける</button>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * 最終結果
+ */
+function renderFinal() {
+    app.innerHTML = `
+        <div class="max-w-2xl w-full bg-white rounded-3xl shadow-2xl p-12 text-center border-t-8 border-emerald-500 fade-in">
+            <h2 class="text-4xl font-black text-slate-800 mb-4">全課程修了！</h2>
+            <p class="text-emerald-600 font-bold text-2xl mb-8">総合スコア: ${totalScore} / 70</p>
+            <div class="bg-slate-50 p-8 rounded-3xl mb-12 border border-slate-100 shadow-inner">
+                <p class="text-slate-700 text-lg italic leading-relaxed">全70問、完遂おめでとうございます！監修：中島義健</p>
+            </div>
+            <button onclick="renderWelcome()" class="w-full bg-slate-800 text-white py-5 rounded-2xl font-bold shadow-xl">トップに戻る</button>
+        </div>
+    `;
+}
+
+renderWelcome();
+</script>
+</body>
+</html># taikyokuken_-e-learning-70
